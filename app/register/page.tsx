@@ -18,6 +18,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [twoFaMethod, setTwoFaMethod] = useState("email");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,11 +30,19 @@ export default function RegisterPage() {
       username: formData.get("username"),
       email: formData.get("email"),
       password: formData.get("password"),
+      twoFaMethod,
+      phoneNumber: twoFaMethod === "sms" ? formData.get("phoneNumber") : null,
     };
 
     const confirmPassword = formData.get("confirmPassword");
     if (body.password !== confirmPassword) {
       setError("Passwords do not match");
+      setLoading(false);
+      return;
+    }
+
+    if (twoFaMethod === "sms" && !body.phoneNumber) {
+      setError("Phone number is required for SMS verification");
       setLoading(false);
       return;
     }
@@ -118,6 +127,42 @@ export default function RegisterPage() {
                 autoComplete="new-password"
               />
             </div>
+            <div className="space-y-2">
+              <Label>Two-Factor Authentication</Label>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant={twoFaMethod === "email" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setTwoFaMethod("email")}
+                >
+                  Email
+                </Button>
+                <Button
+                  type="button"
+                  variant={twoFaMethod === "sms" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setTwoFaMethod("sms")}
+                >
+                  SMS
+                </Button>
+              </div>
+            </div>
+            {twoFaMethod === "sms" && (
+              <div className="space-y-2">
+                <Label htmlFor="phoneNumber">Phone Number</Label>
+                <Input
+                  id="phoneNumber"
+                  name="phoneNumber"
+                  type="tel"
+                  placeholder="+1234567890"
+                  required
+                />
+                <p className="text-xs text-muted-foreground">
+                  E.164 format required (e.g. +1234567890)
+                </p>
+              </div>
+            )}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? "Creating account..." : "Create Account"}
             </Button>

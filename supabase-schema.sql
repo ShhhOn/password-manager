@@ -4,6 +4,18 @@ CREATE TABLE users (
   email text UNIQUE NOT NULL,
   username text UNIQUE NOT NULL,
   password_hash text NOT NULL,
+  two_fa_method text DEFAULT 'email',
+  phone_number text,
+  created_at timestamptz DEFAULT now()
+);
+
+-- OTP codes table
+CREATE TABLE otp_codes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES users(id) ON DELETE CASCADE,
+  code text NOT NULL,
+  expires_at timestamptz NOT NULL,
+  used boolean DEFAULT false,
   created_at timestamptz DEFAULT now()
 );
 
@@ -39,37 +51,10 @@ CREATE INDEX idx_vault_entries_status ON vault_entries(status);
 CREATE INDEX idx_vault_entries_expires_at ON vault_entries(expires_at);
 CREATE INDEX idx_pending_rotations_user_id ON pending_rotations(user_id);
 CREATE INDEX idx_pending_rotations_status ON pending_rotations(status);
+CREATE INDEX idx_otp_codes_user_id ON otp_codes(user_id);
 
 -- Row Level Security
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE vault_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pending_rotations ENABLE ROW LEVEL SECURITY;
-
--- RLS Policies: users can only access their own rows
-CREATE POLICY "Users can view own profile"
-  ON users FOR SELECT
-  USING (auth.uid() = id);
-
-CREATE POLICY "Users can view own vault entries"
-  ON vault_entries FOR SELECT
-  USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can insert own vault entries"
-  ON vault_entries FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
-
-CREATE POLICY "Users can update own vault entries"
-  ON vault_entries FOR UPDATE
-  USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can delete own vault entries"
-  ON vault_entries FOR DELETE
-  USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can view own pending rotations"
-  ON pending_rotations FOR SELECT
-  USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can update own pending rotations"
-  ON pending_rotations FOR UPDATE
-  USING (auth.uid() = user_id);
+ALTER TABLE otp_codes ENABLE ROW LEVEL SECURITY;

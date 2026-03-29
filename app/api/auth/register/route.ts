@@ -16,6 +16,16 @@ export async function POST(req: NextRequest) {
     }
 
     const { username, email, password } = parsed.data;
+    const twoFaMethod = body.twoFaMethod === "sms" ? "sms" : "email";
+    const phoneNumber = twoFaMethod === "sms" ? body.phoneNumber : null;
+
+    if (twoFaMethod === "sms" && !phoneNumber) {
+      return NextResponse.json(
+        { error: "Phone number is required for SMS verification" },
+        { status: 400 }
+      );
+    }
+
     const supabase = getServiceClient();
 
     // Check for existing user
@@ -38,6 +48,8 @@ export async function POST(req: NextRequest) {
       username,
       email,
       password_hash: passwordHash,
+      two_fa_method: twoFaMethod,
+      phone_number: phoneNumber,
     });
 
     if (error) {

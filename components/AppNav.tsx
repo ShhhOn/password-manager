@@ -9,6 +9,7 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/vault/new", label: "Add Entry" },
   { href: "/approvals", label: "Approvals" },
+  { href: "/settings/security", label: "Settings" },
 ];
 
 export function AppNav() {

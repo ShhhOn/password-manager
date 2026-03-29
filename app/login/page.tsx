@@ -38,7 +38,13 @@ function LoginForm() {
       setError("Invalid username or password");
       setLoading(false);
     } else {
-      router.push(callbackUrl);
+      // Credentials valid — send OTP and redirect to verify page
+      try {
+        await fetch("/api/otp/send", { method: "POST" });
+      } catch {
+        // OTP send may fail but user should still go to verify page
+      }
+      router.push(`/verify?callbackUrl=${encodeURIComponent(callbackUrl)}`);
       router.refresh();
     }
   }
